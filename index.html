@@ -1,263 +1,533 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FLF Platform PRO</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Cairo', sans-serif; background-color: #000; color: #fff; margin: 0; overflow: hidden; touch-action: manipulation; }
-        .video-feed { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
-        .video-feed::-webkit-scrollbar { display: none; }
-        .video-card { height: 100vh; scroll-snap-align: start; position: relative; background: #000; width: 100vw; display: flex; align-items: center; }
-        video { width: 100%; height: 100%; object-fit: contain; }
-        .nav-bar { height: 70px; background: rgba(10,10,10,0.8); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-around; align-items: center; position: fixed; bottom: 0; width: 100%; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
-        .nav-item { display: flex; flex-direction: column; align-items: center; color: #666; font-size: 10px; font-weight: bold; transition: 0.3s; }
-        .nav-item.active { color: #a855f7; transform: scale(1.1); }
-        .side-icons { position: absolute; bottom: 100px; right: 15px; display: flex; flex-direction: column; gap: 20px; z-index: 50; }
-        .icon-btn { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1); }
-        .info-box { position: absolute; bottom: 90px; left: 15px; right: 80px; text-align: right; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
-        .vip-badge { background: linear-gradient(45deg, #ffd700, #ff8c00); color: #000; padding: 2px 8px; rounded: 4px; font-size: 10px; font-weight: 900; margin-right: 5px; }
-    </style>
-</head>
-<body>
-    <div id="root"></div>
+import React, { useState, useEffect, useRef } from 'react';
+import { initializeApp } from 'firebase/app';
+import { 
+  getFirestore, 
+  collection, 
+  addDoc, 
+  onSnapshot, 
+  query, 
+  updateDoc, 
+  doc, 
+  increment, 
+  serverTimestamp,
+  deleteDoc,
+  getDocs,
+  where,
+  limit
+} from 'firebase/firestore';
+import { 
+  getAuth, 
+  signInAnonymously,
+  signInWithCustomToken,
+  onAuthStateChanged
+} from 'firebase/auth';
+import { 
+  Film, 
+  Tv, 
+  PlusCircle, 
+  Eye, 
+  X, 
+  CheckCircle2, 
+  Baby, 
+  Copy, 
+  Check, 
+  Wallet, 
+  Trash2, 
+  Settings, 
+  LogOut,
+  UploadCloud,
+  Send,
+  Calendar,
+  Clock,
+  ShieldCheck,
+  Zap,
+  Star,
+  Link as LinkIcon,
+  Heart,
+  Search,
+  TrendingUp,
+  Bookmark,
+  Crown,
+  Sparkles,
+  ZapOff
+} from 'lucide-react';
 
-    <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
+// --- Firebase Configuration ---
+const firebaseConfig = JSON.parse(__firebase_config);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'v-platform-pro-final';
 
-        const firebaseConfig = {
-          apiKey: "AIzaSyAG0AZLjJILU-gdPTUwtXKSPhRZVKxM1UU",
-          authDomain: "flf-platform.firebaseapp.com",
-          projectId: "flf-platform",
-          storageBucket: "flf-platform.firebasestorage.app",
-          messagingSenderId: "579846086018",
-          appId: "1:579846086018:web:0a5fd4cc80a8c2c825439b"
-        };
+const ADMIN_CREDENTIALS = {
+  email: "iq.mh300@gmail.com",
+  password: "Hernios66@",
+  name: "FLAFL"
+};
 
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
-        const auth = firebase.auth();
+const WALLET_ADDRESS = "TQovQSgQmL6YD9SCDWiMxqhPWC6VkTnVbv";
+const TELEGRAM_USER = "FLLAFLT";
 
-        const WALLET_ADDRESS = "TQovQSgQmL6YD9SCDWiMxqhPWC6VkTnVbv";
+const PLANS = [
+  { 
+    id: '1m', 
+    name: 'الباقة الفضية', 
+    price: '10$', 
+    duration: '30 يوم', 
+    icon: <Clock size={28} className="text-blue-400"/>, 
+    features: ['دخول كامل لقسم الأطفال', 'جودة FHD', 'بدون إعلانات'],
+    bg: 'bg-blue-500/10',
+    border: 'border-blue-500/30'
+  },
+  { 
+    id: '3m', 
+    name: 'الباقة الذهبية', 
+    price: '25$', 
+    duration: '90 يوم', 
+    icon: <Crown size={28} className="text-yellow-400"/>, 
+    features: ['كل ميزات الفضية', 'تحديثات حصرية قبل الجميع', 'دعم فني سريع'],
+    popular: true,
+    bg: 'bg-yellow-500/10',
+    border: 'border-yellow-500/50'
+  },
+  { 
+    id: 'life', 
+    name: 'الباقة الملكية', 
+    price: '75$', 
+    duration: 'مدى الحياة', 
+    icon: <Sparkles size={28} className="text-purple-400"/>, 
+    features: ['وصول أبدي لكل المحتوى', 'أعلى جودة متاحة 4K', 'عضوية VIP دائمة'],
+    bg: 'bg-purple-500/10',
+    border: 'border-purple-500/30'
+  }
+];
 
-        const Icons = {
-            Home: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
-            TV: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="20" height="15" x="2" y="7" rx="2"/><polyline points="7 2 12 7 17 2"/></svg>,
-            Film: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M17 3v18M3 7h4M3 12h18M3 17h4M17 12h4M17 17h4M17 7h4"/></svg>,
-            Baby: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 5 6.3M12 2v4"/></svg>,
-            Settings: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V12a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
-            Heart: (props) => <svg width="24" height="24" viewBox="0 0 24 24" fill={props.fill || "none"} stroke={props.stroke || "white"} strokeWidth="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>,
-            Trash: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>,
-            X: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        };
+const calculateExpiry = (type) => {
+  const now = new Date();
+  if (type === '1m') return new Date(now.setMonth(now.getMonth() + 1)).getTime();
+  if (type === '3m') return new Date(now.setMonth(now.getMonth() + 3)).getTime();
+  if (type === 'life') return 4102444800000; 
+  return 0;
+};
 
-        function App() {
-            const [posts, setPosts] = useState([]);
-            const [activeTab, setActiveTab] = useState('all');
-            const [isAdmin, setIsAdmin] = useState(localStorage.getItem('flf_admin') === 'true');
-            const [isUnlocked, setIsUnlocked] = useState(localStorage.getItem('flf_vip') > Date.now());
-            const [showAdmin, setShowAdmin] = useState(false);
-            const [showVIP, setShowVIP] = useState(false);
+// --- Components ---
 
-            useEffect(() => {
-                auth.signInAnonymously();
-                const unsub = db.collection('posts').orderBy('createdAt', 'desc').onSnapshot(snap => {
-                    setPosts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-                });
-                return () => unsub();
-            }, []);
+const SubscriptionModal = ({ isOpen, onClose, onActivate }) => {
+  const [copied, setCopied] = useState(false);
+  const [activationCode, setActivationCode] = useState('');
+  const [status, setStatus] = useState('');
 
-            const handleTabChange = (tab) => {
-                if (tab === 'children' && !isUnlocked && !isAdmin) {
-                    setShowVIP(true);
-                } else {
-                    setActiveTab(tab);
-                }
-            };
+  if (!isOpen) return null;
 
-            const filtered = activeTab === 'all' ? posts : posts.filter(p => p.category === activeTab);
+  const copyAddress = () => {
+    const el = document.createElement('textarea');
+    el.value = WALLET_ADDRESS;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
-            return (
-                <div className="flex flex-col h-screen bg-black">
-                    <div className="video-feed">
-                        {filtered.length > 0 ? filtered.map(post => (
-                            <div key={post.id} className="video-card">
-                                <video src={post.url} loop playsInline preload="auto" onClick={e => e.target.paused ? e.target.play() : e.target.pause()} />
-                                <div className="side-icons">
-                                    <div className="icon-btn"><Icons.Heart /></div>
-                                    <div className="flex flex-col items-center">
-                                        <div className="icon-btn text-white opacity-50"><Icons.Home /></div>
-                                        <span className="text-[10px] mt-1">{post.views || 0}</span>
-                                    </div>
-                                    {isAdmin && (
-                                        <button onClick={() => db.collection('posts').doc(post.id).delete()} className="icon-btn text-red-500">
-                                            <Icons.Trash />
-                                        </button>
-                                    )}
-                                </div>
-                                <div className="info-box">
-                                    <h2 className="font-black text-lg flex items-center">@{post.author || 'FLAFL'} {post.author === 'FLAFL' && <span className="text-purple-500 ml-1">✓</span>}</h2>
-                                    <p className="text-sm font-bold">{post.title}</p>
-                                    <div className="flex gap-2 mt-2">
-                                        <span className="bg-purple-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">{post.category}</span>
-                                        {post.category === 'children' && <span className="vip-badge">VIP</span>}
-                                    </div>
-                                </div>
+  const handleActivate = () => {
+    if (!activationCode) return;
+    setStatus('جاري التحقق...');
+    const code = activationCode.toUpperCase();
+    if (code.startsWith('VIP')) {
+        let expiryTime = 0;
+        let planName = "";
+        if (code.endsWith('-1')) { expiryTime = calculateExpiry('1m'); planName = "الفضية"; }
+        else if (code.endsWith('-3')) { expiryTime = calculateExpiry('3m'); planName = "الذهبية"; }
+        else { expiryTime = calculateExpiry('life'); planName = "الملكية"; }
+        localStorage.setItem('v_children_expiry', expiryTime.toString());
+        setStatus(`تم التفعيل بنجاح! باقة ${planName}`);
+        setTimeout(() => { onActivate(); onClose(); }, 1500);
+    } else {
+        setStatus('الكود غير صحيح');
+        setTimeout(() => setStatus(''), 3000);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[600] bg-black/98 flex items-center justify-center p-4 backdrop-blur-xl" onClick={onClose}>
+      <div className="bg-neutral-900 w-full max-w-4xl rounded-[3rem] border border-white/10 p-6 md:p-10 relative shadow-2xl max-h-[95vh] overflow-y-auto scrollbar-hide" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute top-8 left-8 p-3 bg-white/5 hover:bg-white/10 rounded-full text-gray-400 transition-all"><X size={24}/></button>
+        
+        <div className="text-center mb-10">
+            <div className="w-16 h-16 bg-gradient-to-tr from-purple-600 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-xl"><Crown size={36} className="text-white" /></div>
+            <h2 className="text-3xl font-black text-white mb-2">عروض اشتراكات FLF</h2>
+            <p className="text-gray-400 font-bold max-w-md mx-auto">اختر الباقة المناسبة لك وافتح عالم الأنمي والأفلام الحصرية لطفلك</p>
+        </div>
+
+        {/* Price Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            {PLANS.map((plan) => (
+                <div key={plan.id} className={`relative p-8 rounded-[2.5rem] border transition-all flex flex-col ${plan.bg} ${plan.border} ${plan.popular ? 'scale-105 shadow-2xl shadow-yellow-500/10' : 'hover:scale-[1.02]'}`}>
+                    {plan.popular && (
+                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-6 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter">الأكثر مبيعاً</div>
+                    )}
+                    <div className="mb-6">{plan.icon}</div>
+                    <h3 className="text-xl font-black mb-1">{plan.name}</h3>
+                    <div className="flex items-baseline gap-1 mb-6">
+                        <span className="text-4xl font-black text-white">{plan.price}</span>
+                        <span className="text-xs text-gray-400 font-bold">/ {plan.duration}</span>
+                    </div>
+                    <div className="space-y-3 mb-8 flex-grow">
+                        {plan.features.map((feat, i) => (
+                            <div key={i} className="flex items-center gap-2 text-[11px] font-bold text-gray-300">
+                                <CheckCircle2 size={14} className="text-green-500 shrink-0" /> {feat}
                             </div>
-                        )) : (
-                            <div className="h-full flex items-center justify-center text-gray-600 font-bold">لا يوجد محتوى في هذا القسم</div>
-                        )}
-                    </div>
-
-                    <nav className="nav-bar">
-                        <div className={`nav-item ${activeTab === 'all' ? 'active' : ''}`} onClick={() => handleTabChange('all')}>
-                            <Icons.Home /><span className="mt-1">الرئيسية</span>
-                        </div>
-                        <div className={`nav-item ${activeTab === 'anime' ? 'active' : ''}`} onClick={() => handleTabChange('anime')}>
-                            <Icons.TV /><span className="mt-1">أنمي</span>
-                        </div>
-                        <div className={`nav-item ${activeTab === 'movies' ? 'active' : ''}`} onClick={() => handleTabChange('movies')}>
-                            <Icons.Film /><span className="mt-1">أفلام</span>
-                        </div>
-                        <div className={`nav-item ${activeTab === 'children' ? 'active' : ''}`} onClick={() => handleTabChange('children')}>
-                            <div className={isUnlocked ? 'text-yellow-500' : ''}><Icons.Baby /></div><span className="mt-1">أطفال</span>
-                        </div>
-                        <div className="nav-item" onClick={() => setShowAdmin(true)}>
-                            <Icons.Settings /><span className="mt-1">إدارة</span>
-                        </div>
-                    </nav>
-
-                    {showAdmin && <AdminModal isAdmin={isAdmin} setIsAdmin={setIsAdmin} onClose={() => setShowAdmin(false)} db={db} />}
-                    {showVIP && <VIPModal isUnlocked={isUnlocked} setIsUnlocked={setIsUnlocked} onClose={() => setShowVIP(false)} />}
-                </div>
-            );
-        }
-
-        function VIPModal({ onClose, setIsUnlocked }) {
-            const [code, setCode] = useState('');
-            const copyWallet = () => {
-                const el = document.createElement('textarea');
-                el.value = WALLET_ADDRESS;
-                document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el);
-                alert("تم نسخ محفظة USDT");
-            };
-
-            const activate = () => {
-                const c = code.toUpperCase();
-                let expiry = 0;
-                if (c.startsWith("VIP-") && c.endsWith("-1")) expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
-                else if (c.startsWith("VIP-") && c.endsWith("-3")) expiry = Date.now() + 90 * 24 * 60 * 60 * 1000;
-                else if (c.startsWith("VIP-") && c.endsWith("-0")) expiry = Date.now() + 9999 * 24 * 60 * 60 * 1000;
-
-                if (expiry > 0) {
-                    localStorage.setItem('flf_vip', expiry);
-                    setIsUnlocked(true);
-                    alert("تم تفعيل الاشتراك بنجاح!");
-                    onClose();
-                } else {
-                    alert("كود خاطئ");
-                }
-            };
-
-            return (
-                <div className="fixed inset-0 bg-black/95 z-[300] flex items-center justify-center p-6 text-right">
-                    <div className="bg-neutral-900 p-8 rounded-[2.5rem] w-full max-w-sm border border-yellow-500/30">
-                        <h2 className="text-2xl font-black mb-2 text-yellow-500">قسم الأطفال VIP</h2>
-                        <p className="text-gray-400 text-sm mb-6 font-bold">اشترك لفتح آلاف الحلقات والأفلام الحصرية</p>
-                        
-                        <div className="bg-black/50 p-4 rounded-2xl mb-4 border border-white/5">
-                            <p className="text-[10px] text-gray-500 mb-1">محفظة USDT (TRC20) للدفع:</p>
-                            <div className="flex items-center justify-between gap-2">
-                                <code className="text-[9px] text-blue-400 truncate">{WALLET_ADDRESS}</code>
-                                <button onClick={copyWallet} className="bg-white/10 p-2 rounded-lg text-xs">نسخ</button>
-                            </div>
-                        </div>
-
-                        <input className="w-full bg-black p-4 rounded-2xl mb-4 text-center font-mono text-yellow-500 border border-white/10" placeholder="VIP-XXXX-X" onChange={e=>setCode(e.target.value)} />
-                        
-                        <button className="w-full bg-yellow-500 text-black font-black py-4 rounded-2xl mb-3 shadow-lg shadow-yellow-500/20" onClick={activate}>تفعيل الاشتراك</button>
-                        <button className="w-full text-blue-400 text-xs font-bold py-2" onClick={() => window.open('https://t.me/FLLAFLT')}>تواصل مع الإدارة (تليجرام)</button>
-                        <button className="w-full mt-4 text-gray-600" onClick={onClose}>إغلاق</button>
+                        ))}
                     </div>
                 </div>
-            );
-        }
+            ))}
+        </div>
 
-        function AdminModal({ isAdmin, setIsAdmin, onClose, db }) {
-            const [email, setEmail] = useState('');
-            const [pass, setPass] = useState('');
-            const [title, setTitle] = useState('');
-            const [url, setUrl] = useState('');
-            const [cat, setCat] = useState('anime');
-            const [gen, setGen] = useState('');
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white/5 p-8 rounded-[2.5rem] border border-white/10 flex flex-col justify-center">
+                <h4 className="text-sm font-black text-white mb-4 flex items-center gap-2">طريقة الدفع (USDT-TRC20) <Wallet size={16} className="text-blue-400"/></h4>
+                <p className="text-[10px] text-gray-500 mb-4 font-bold">حول المبلغ حسب الباقة المختارة إلى المحفظة أدناه، ثم أرسل الإثبات للتليجرام:</p>
+                <div className="bg-black/50 p-4 rounded-2xl flex items-center justify-between gap-4 border border-white/5 mb-6 overflow-hidden">
+                    <code className="text-xs text-blue-400 break-all font-mono">{WALLET_ADDRESS}</code>
+                    <button onClick={copyAddress} className="p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors shrink-0">
+                        {copied ? <Check size={20} className="text-green-500" /> : <Copy size={20} />}
+                    </button>
+                </div>
+                <button 
+                    onClick={() => window.open(`https://t.me/${TELEGRAM_USER}`, '_blank')}
+                    className="w-full py-5 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white rounded-2xl font-black flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20 transition-all"
+                >
+                    <Send size={20} /> إرسال إثبات الدفع (تليجرام)
+                </button>
+            </div>
 
-            const generateCode = (type) => {
-                const r = Math.random().toString(36).substring(7).toUpperCase();
-                setGen(`VIP-${r}-${type}`);
-            };
+            <div className="bg-white/5 p-8 rounded-[2.5rem] border border-white/10 flex flex-col justify-center">
+                <h4 className="text-sm font-black text-white mb-4 flex items-center gap-2">لديك كود تفعيل؟ <Sparkles size={16} className="text-yellow-500"/></h4>
+                <p className="text-[10px] text-gray-500 mb-4 font-bold">أدخل الكود الذي استلمته من الإدارة لتفعيل اشتراكك فوراً:</p>
+                <div className="space-y-4">
+                    <input 
+                        type="text" 
+                        placeholder="VIP-XXXXX-X" 
+                        className="w-full bg-black border border-white/10 rounded-2xl p-5 text-center font-mono text-xl text-yellow-500 outline-none focus:border-yellow-500 transition-all"
+                        value={activationCode}
+                        onChange={(e) => setActivationCode(e.target.value)}
+                    />
+                    <button onClick={handleActivate} className="w-full bg-white text-black hover:bg-gray-200 py-5 rounded-2xl font-black transition-all text-lg shadow-xl">تفعيل الكود</button>
+                    {status && <p className={`text-center text-xs font-black animate-pulse ${status.includes('نجاح') ? 'text-green-500' : 'text-red-400'}`}>{status}</p>}
+                </div>
+            </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
-            return (
-                <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center p-6">
-                    <div className="bg-neutral-900 p-8 rounded-[2.5rem] w-full max-w-sm border border-white/10">
-                        {!isAdmin ? (
-                            <>
-                                <h2 className="text-xl font-bold mb-6 text-center">دخول المسؤول</h2>
-                                <input className="w-full bg-black p-4 rounded-2xl mb-3 text-right text-white" placeholder="الإيميل" onChange={e=>setEmail(e.target.value)} />
-                                <input type="password" className="w-full bg-black p-4 rounded-2xl mb-6 text-right text-white" placeholder="كلمة السر" onChange={e=>setPass(e.target.value)} />
-                                <button className="w-full bg-white text-black font-black py-4 rounded-2xl" onClick={() => {
-                                    if(email==="iq.mh300@gmail.com" && pass==="Hernios66@") { setIsAdmin(true); localStorage.setItem('flf_admin', 'true'); }
-                                    else alert("بيانات خاطئة");
-                                }}>دخول</button>
-                            </>
-                        ) : (
-                            <div className="overflow-y-auto max-h-[70vh]">
-                                <h2 className="text-xl font-black mb-6 text-purple-500 text-center">لوحة التحكم</h2>
-                                
-                                <div className="mb-6 p-4 bg-black rounded-2xl border border-purple-500/20">
-                                    <p className="text-[10px] text-gray-500 mb-2">توليد كود اشتراك:</p>
-                                    <div className="flex gap-2 mb-2">
-                                        <button onClick={()=>generateCode('1')} className="bg-white/5 text-[10px] p-2 rounded-lg flex-1 border border-white/5">شهر</button>
-                                        <button onClick={()=>generateCode('3')} className="bg-white/5 text-[10px] p-2 rounded-lg flex-1 border border-white/5">3 أشهر</button>
-                                        <button onClick={()=>generateCode('0')} className="bg-white/5 text-[10px] p-2 rounded-lg flex-1 border border-white/5">دائم</button>
-                                    </div>
-                                    <div className="bg-purple-900/20 p-3 rounded-xl text-center font-mono text-purple-400 text-sm">{gen || "---"}</div>
-                                </div>
+const Navbar = ({ activeTab, setActiveTab, isAdmin, isUnlocked, openAdmin, openSub, isSearching, setIsSearching, searchQuery, setSearchQuery }) => {
+  const tabs = [
+    { id: 'all', label: 'الكل', icon: <TrendingUp size={20} /> },
+    { id: 'anime', label: 'أنمي', icon: <Tv size={20} /> },
+    { id: 'movies', label: 'أفلام', icon: <Film size={20} /> },
+    { id: 'favorites', label: 'المفضلة', icon: <Heart size={20} /> },
+    { id: 'children', label: 'VIP', icon: <Baby size={20} />, special: true },
+  ];
 
-                                <input className="w-full bg-black p-4 rounded-2xl mb-3 text-right text-white" placeholder="العنوان" onChange={e=>setTitle(e.target.value)} />
-                                <input className="w-full bg-black p-4 rounded-2xl mb-3 text-left text-white" placeholder="رابط فيديو مباشر" onChange={e=>setUrl(e.target.value)} />
-                                <select className="w-full bg-black p-4 rounded-2xl mb-6 text-white" onChange={e=>setCat(e.target.value)}>
-                                    <option value="anime">أنمي</option>
-                                    <option value="movies">أفلام</option>
-                                    <option value="children">Children (VIP)</option>
-                                </select>
-                                <button className="w-full bg-purple-600 text-white font-black py-4 rounded-2xl" onClick={async () => {
-                                    if(!title || !url) return alert("املا الحقول");
-                                    await db.collection('posts').add({
-                                        title, url, category: cat, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                                        author: 'FLAFL', views: Math.floor(Math.random()*5000)
-                                    });
-                                    alert("تم النشر"); onClose();
-                                }}>نشر الآن</button>
-                                <button className="w-full mt-4 text-red-500 text-xs" onClick={() => { setIsAdmin(false); localStorage.removeItem('flf_admin'); onClose(); }}>تسجيل خروج</button>
-                            </>
-                        )}
-                        <button className="w-full mt-4 text-gray-500" onClick={onClose}>إغلاق</button>
+  return (
+    <>
+        {isSearching && (
+            <div className="fixed top-0 left-0 right-0 z-[550] bg-black/95 backdrop-blur-xl border-b border-white/10 p-4 animate-in slide-in-from-top duration-300">
+                <div className="flex items-center gap-3 max-w-2xl mx-auto">
+                    <button onClick={() => { setIsSearching(false); setSearchQuery(''); }} className="text-gray-400 hover:text-white"><X size={24}/></button>
+                    <input 
+                        autoFocus
+                        type="text" 
+                        placeholder="ابحث عن أنمي، فيلم أو كرتون..." 
+                        className="flex-grow bg-white/5 border border-white/10 rounded-2xl p-3 outline-none focus:border-purple-500 text-sm text-right font-bold"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    <Search size={20} className="text-purple-500" />
+                </div>
+            </div>
+        )}
+
+        <nav className="fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-lg border-t border-white/10 z-[500] flex justify-around items-center p-3 md:top-0 md:bottom-auto md:flex-col md:w-20 md:h-full md:border-t-0 md:border-r">
+          <div className="hidden md:block mb-8 mt-4 cursor-pointer" onClick={openAdmin}>
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white text-xl shadow-lg transition-all ${isAdmin ? 'bg-purple-600' : 'bg-neutral-800'}`}>FLF</div>
+          </div>
+          
+          <button onClick={() => setIsSearching(true)} className={`flex flex-col items-center gap-1 transition-all ${isSearching ? 'text-purple-500 scale-110' : 'text-gray-400 hover:text-white'}`}>
+             <Search size={22} />
+             <span className="text-[10px] md:hidden font-bold">بحث</span>
+          </button>
+
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                if (tab.id === 'children' && !isAdmin && !isUnlocked) openSub();
+                else setActiveTab(tab.id);
+              }}
+              className={`flex flex-col items-center gap-1 transition-all ${activeTab === tab.id ? 'text-purple-500 scale-110' : 'text-gray-400 hover:text-white'}`}
+            >
+              <div className={tab.id === 'children' ? (isUnlocked ? 'text-green-500' : 'text-yellow-500') : (tab.id === 'favorites' && activeTab === 'favorites' ? 'text-red-500' : '')}>
+                {tab.icon}
+              </div>
+              <span className="text-[10px] md:hidden font-bold">{tab.label}</span>
+            </button>
+          ))}
+
+          <div className="md:mt-auto">
+            <button onClick={openAdmin} className={`p-2 transition-all ${isAdmin ? 'text-purple-500' : 'text-neutral-700'}`}>
+                <Settings size={22} />
+            </button>
+          </div>
+        </nav>
+    </>
+  );
+};
+
+const ContentCard = ({ item, isAdmin, isFavorite, toggleFavorite }) => {
+  const videoRef = useRef(null);
+  const [isMuted, setIsMuted] = useState(true);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (videoRef.current) {
+        if (entry.isIntersecting) videoRef.current.play().catch(() => {});
+        else videoRef.current.pause();
+      }
+    }, { threshold: 0.6 });
+    if (videoRef.current) observer.observe(videoRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="relative h-screen w-full bg-black snap-start flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-full" onClick={() => setIsMuted(!isMuted)}>
+        <video ref={videoRef} src={item.url} className="w-full h-full object-contain" loop muted={isMuted} playsInline />
+      </div>
+      
+      <div className="absolute right-4 bottom-28 flex flex-col gap-6 items-center z-10">
+        <button 
+          onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}
+          className={`p-4 rounded-full backdrop-blur-md transition-all active:scale-125 ${isFavorite ? 'bg-red-500/20 text-red-500' : 'bg-white/10 text-white hover:bg-white/20'}`}
+        >
+          <Heart size={28} fill={isFavorite ? "currentColor" : "none"} />
+        </button>
+
+        <div className="flex flex-col items-center">
+          <div className="p-4 rounded-full bg-white/10 backdrop-blur-md"><Eye size={28} /></div>
+          <span className="text-xs mt-1 font-bold">{item.views || 0}</span>
+        </div>
+
+        {isAdmin && (
+            <button 
+                onClick={async (e) => { e.stopPropagation(); if(window.confirm("حذف؟")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'posts', item.id)); }} 
+                className="p-4 rounded-full bg-red-500/20 text-red-500"
+            >
+                <Trash2 size={24} />
+            </button>
+        )}
+      </div>
+
+      <div className="absolute bottom-24 left-4 right-20 p-4 text-white drop-shadow-2xl pointer-events-none">
+        <h3 className="text-lg font-bold flex items-center gap-1">@{item.authorDisplayName || 'FLF'} {item.authorDisplayName === 'FLAFL' && <CheckCircle2 size={14} className="text-purple-500" />}</h3>
+        <p className="text-sm opacity-90 font-bold">{item.title}</p>
+        <div className="mt-2 flex gap-2">
+            <span className="bg-purple-600/50 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold uppercase">{item.category}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AdminPanelModal = ({ isOpen, onClose, isAdmin, setIsAdmin, onUpload }) => {
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ title: '', url: '', category: 'anime' });
+  const [generatedCode, setGeneratedCode] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('1');
+  const fileInputRef = useRef(null);
+
+  if (!isOpen) return null;
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (email === ADMIN_CREDENTIALS.email && pass === ADMIN_CREDENTIALS.password) {
+        setIsAdmin(true);
+        localStorage.setItem('v_admin_status', 'true');
+    }
+  };
+
+  const generateCode = () => {
+    const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+    setGeneratedCode(`VIP-${rand}-${selectedPlan}`);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[1000] bg-black/95 flex items-center justify-center p-4 backdrop-blur-xl" onClick={onClose}>
+      <div className="bg-neutral-900 w-full max-w-md rounded-[2.5rem] border border-white/10 p-8 relative shadow-2xl overflow-y-auto max-h-[90vh] scrollbar-hide" onClick={e => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute top-6 left-6 text-gray-500"><X size={24}/></button>
+        
+        {!isAdmin ? (
+            <form onSubmit={handleLogin} className="space-y-6 pt-4 text-right">
+                <h2 className="text-2xl font-black text-center">دخول الإدارة</h2>
+                <input type="email" placeholder="البريد" className="w-full bg-black border border-white/10 rounded-2xl p-4 outline-none focus:border-purple-500 text-right" value={email} onChange={e => setEmail(e.target.value)} />
+                <input type="password" placeholder="كلمة السر" className="w-full bg-black border border-white/10 rounded-2xl p-4 outline-none focus:border-purple-500 text-right" value={pass} onChange={e => setPass(e.target.value)} />
+                <button type="submit" className="w-full bg-white text-black py-4 rounded-2xl font-black">دخول</button>
+            </form>
+        ) : (
+            <div className="space-y-6 pt-4 text-right">
+                <div className="flex items-center justify-between">
+                    <button onClick={() => { setIsAdmin(false); localStorage.removeItem('v_admin_status'); }} className="text-red-500"><LogOut size={20} /></button>
+                    <h2 className="text-xl font-black text-purple-500">لوحة التحكم</h2>
+                </div>
+
+                <div className="bg-white/5 p-4 rounded-2xl border border-white/10 space-y-3">
+                    <h3 className="text-sm font-bold text-gray-400">إنشاء مفتاح اشتراك</h3>
+                    <div className="grid grid-cols-3 gap-2">
+                        {[{id: '1', label: 'الفضية'}, {id: '3', label: 'الذهبية'}, {id: '0', label: 'الملكية'}].map(plan => (
+                            <button key={plan.id} onClick={() => setSelectedPlan(plan.id)} className={`py-2 rounded-xl text-[10px] font-bold border transition-all ${selectedPlan === plan.id ? 'bg-purple-600 border-purple-400' : 'bg-black border-white/5 text-gray-500'}`}>{plan.label}</button>
+                        ))}
+                    </div>
+                    <div className="flex gap-2">
+                        <div className="flex-grow bg-black p-3 rounded-xl border border-white/5 text-center font-mono text-green-400 text-sm tracking-widest">{generatedCode || "---"}</div>
+                        <button onClick={generateCode} className="p-3 bg-purple-600 rounded-xl hover:bg-purple-500 transition-all active:scale-95"><PlusCircle size={20}/></button>
                     </div>
                 </div>
-            );
-        }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
-</body>
-</html>
+                <div className="h-[1px] bg-white/5"></div>
+
+                <div className="space-y-4">
+                    <h3 className="text-sm font-bold text-gray-400">إضافة محتوى جديد</h3>
+                    <input 
+                        placeholder="رابط الفيديو المباشر .mp4" 
+                        className="w-full bg-black border border-white/10 rounded-xl p-4 focus:border-purple-500 outline-none text-left font-mono text-xs text-blue-400"
+                        value={formData.url}
+                        onChange={e => setFormData({...formData, url: e.target.value})}
+                    />
+                    <input required placeholder="عنوان الفيديو..." className="w-full bg-black border border-white/10 rounded-xl p-4 focus:border-purple-500 outline-none transition-all text-right" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                    <div className="grid grid-cols-3 gap-2">
+                        {['anime', 'movies', 'children'].map(cat => (
+                            <button key={cat} type="button" onClick={() => setFormData({...formData, category: cat})} className={`py-2 rounded-xl border text-[10px] font-bold transition-all ${formData.category === cat ? 'bg-purple-600 border-purple-400' : 'bg-black border-white/5 text-gray-500'}`}>{cat === 'anime' ? 'أنمي' : cat === 'movies' ? 'أفلام' : 'VIP'}</button>
+                        ))}
+                    </div>
+                    <button onClick={async () => { setLoading(true); await onUpload(formData); setLoading(false); onClose(); setFormData({title: '', url: '', category: 'anime'}); }} disabled={loading || !formData.url} className="w-full py-4 bg-white text-black rounded-2xl font-black">
+                        {loading ? "جاري النشر..." : "تأكيد النشر"}
+                    </button>
+                </div>
+            </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [activeTab, setActiveTab] = useState('all');
+  const [posts, setPosts] = useState([]);
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [isSubOpen, setIsSubOpen] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [favorites, setFavorites] = useState([]);
+
+  useEffect(() => {
+    const initAuth = async () => {
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+    };
+    initAuth();
+    const unsubscribeAuth = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      if (localStorage.getItem('v_admin_status') === 'true') setIsAdmin(true);
+    });
+
+    const savedFavs = JSON.parse(localStorage.getItem('flf_favorites') || '[]');
+    setFavorites(savedFavs);
+
+    return () => unsubscribeAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const q = collection(db, 'artifacts', appId, 'public', 'data', 'posts');
+    const unsubPosts = onSnapshot(q, (snap) => {
+      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setPosts(all.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+    });
+
+    const checkSubscription = () => {
+      const expiry = localStorage.getItem('v_children_expiry');
+      if (expiry) {
+          if (Date.now() > parseInt(expiry)) {
+              localStorage.removeItem('v_children_expiry');
+              setIsUnlocked(false);
+              if (activeTab === 'children') setActiveTab('all');
+          } else {
+              setIsUnlocked(true);
+          }
+      }
+    };
+    checkSubscription();
+    return () => unsubPosts();
+  }, [user]);
+
+  const toggleFavorite = (id) => {
+    let newFavs = favorites.includes(id) ? favorites.filter(f => f !== id) : [...favorites, id];
+    setFavorites(newFavs);
+    localStorage.setItem('flf_favorites', JSON.stringify(newFavs));
+  };
+
+  const handleAdminUpload = async (formData) => {
+    if (!user) return;
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'posts'), {
+      ...formData,
+      views: Math.floor(Math.random() * 5000) + 100,
+      createdAt: serverTimestamp(),
+      authorDisplayName: 'FLAFL',
+    });
+  };
+
+  const filteredPosts = posts.filter(post => {
+    const matchesTab = activeTab === 'all' || (activeTab === 'favorites' && favorites.includes(post.id)) || (post.category === activeTab);
+    const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTab && matchesSearch;
+  });
+
+  return (
+    <div className="bg-black min-h-screen text-white overflow-hidden font-sans select-none" dir="rtl">
+      <Navbar 
+        activeTab={activeTab} setActiveTab={setActiveTab} isAdmin={isAdmin} isUnlocked={isUnlocked} 
+        openAdmin={() => setIsAdminPanelOpen(true)} openSub={() => setIsSubOpen(true)}
+        isSearching={isSearching} setIsSearching={setIsSearching} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+      />
+      
+      <main className="h-screen overflow-y-scroll snap-y snap-mandatory scrollbar-hide md:pr-20">
+        {filteredPosts.map(post => (
+            <ContentCard key={post.id} item={post} isAdmin={isAdmin} isFavorite={favorites.includes(post.id)} toggleFavorite={toggleFavorite} />
+        ))}
+        {filteredPosts.length === 0 && (
+          <div className="h-screen flex flex-col items-center justify-center text-gray-500 gap-4 p-8 text-center">
+            <Sparkles size={48} className="animate-pulse text-purple-500/20" />
+            <p className="font-bold">لا يوجد محتوى في هذا القسم حالياً</p>
+          </div>
+        )}
+      </main>
+
+      <AdminPanelModal isOpen={isAdminPanelOpen} onClose={() => setIsAdminPanelOpen(false)} isAdmin={isAdmin} setIsAdmin={setIsAdmin} onUpload={handleAdminUpload} />
+      <SubscriptionModal isOpen={isSubOpen} onClose={() => setIsSubOpen(false)} onActivate={() => setIsUnlocked(true)} />
+      
+      <style>{`.scrollbar-hide::-webkit-scrollbar { display: none; } body { overscroll-behavior-y: contain; }`}</style>
+    </div>
+  );
+}
 
